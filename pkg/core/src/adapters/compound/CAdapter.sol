@@ -89,39 +89,19 @@ contract CAdapter is CropAdapter {
     bool public immutable isCETH;
     uint8 public immutable uDecimals;
 
+    uint256 internal lastRewardedBlock;
+
     constructor(
         address _divider,
         address _target,
-        address _oracle,
-        uint256 _ifee,
-        address _stake,
-        uint256 _stakeSize,
-        uint256 _minm,
-        uint256 _maxm,
-        uint16 _mode,
-        uint64 _tilt,
-        uint256 _level,
+        address _underlying,
+        uint128 _ifee,
+        AdapterParams memory _adapterParams,
         address _reward
-    )
-        CropAdapter(
-            _divider,
-            _target,
-            _target == CETH ? WETH : CTokenLike(_target).underlying(),
-            _oracle,
-            _ifee,
-            _stake,
-            _stakeSize,
-            _minm,
-            _maxm,
-            _mode,
-            _tilt,
-            _level,
-            _reward
-        )
-    {
+    ) CropAdapter(_divider, _target, _underlying, _ifee, _adapterParams, _reward) {
         isCETH = _target == CETH;
-        ERC20(underlying).approve(_target, type(uint256).max);
-        uDecimals = CTokenLike(underlying).decimals();
+        ERC20(_underlying).approve(_target, type(uint256).max);
+        uDecimals = CTokenLike(_underlying).decimals();
     }
 
     /// @return Exchange rate from Target to Underlying using Compound's `exchangeRateCurrent()`, normed to 18 decimals
@@ -136,13 +116,17 @@ contract CAdapter is CropAdapter {
     }
 
     function _claimReward() internal virtual override {
-        address[] memory cTokens = new address[](1);
-        cTokens[0] = target;
-        ComptrollerLike(COMPTROLLER).claimComp(address(this), cTokens);
+        // Avoid calling _claimReward more than once per block
+        if (lastRewardedBlock != block.number) {
+            lastRewardedBlock = block.number;
+            address[] memory cTokens = new address[](1);
+            cTokens[0] = target;
+            ComptrollerLike(COMPTROLLER).claimComp(address(this), cTokens);
+        }
     }
 
     function getUnderlyingPrice() external view override returns (uint256 price) {
-        price = isCETH ? 1e18 : PriceOracleLike(oracle).price(underlying);
+        price = isCETH ? 1e18 : PriceOracleLike(adapterParams.oracle).price(underlying);
     }
 
     function wrapUnderlying(uint256 uBal) external override returns (uint256 tBal) {
