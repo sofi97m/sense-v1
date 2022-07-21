@@ -11,7 +11,6 @@ import { Errors } from "@sense-finance/v1-utils/src/libs/Errors.sol";
 import { Trust } from "@sense-finance/v1-utils/src/Trust.sol";
 
 // External references
-import { ERC4626 } from "@rari-capital/solmate/src/mixins/ERC4626.sol";
 import { Bytes32AddressLib } from "@rari-capital/solmate/src/utils/Bytes32AddressLib.sol";
 
 contract ERC4626Factory is BaseFactory, Trust {
@@ -26,14 +25,9 @@ contract ERC4626Factory is BaseFactory, Trust {
 
     /// @notice Deploys an ERC4626Adapter contract
     /// @param _target The target address
-    /// @param data ABI encoded data. Arguments:
-    /// (1) Adapter type (0 for non-Crop and 1 for Crops adapters)
-    /// (2) Reward tokens address array (if adapter is non-Crop, it expects an empty array)
+    /// @param data ABI encoded reward tokens address array
     function deployAdapter(address _target, bytes memory data) external override returns (address adapter) {
-        (uint256 adapterType, address[] memory rewardTokens) = abi.decode(data, (uint256, address[]));
-
         /// Sanity checks
-        if (adapterType != 0 && adapterType != 1) revert Errors.InvalidAdapterType();
         if (!Divider(divider).permissionless() && !supportedTargets[_target]) revert Errors.TargetNotSupported();
 
         BaseAdapter.AdapterParams memory adapterParams = BaseAdapter.AdapterParams({
@@ -50,26 +44,9 @@ contract ERC4626Factory is BaseFactory, Trust {
         // Use the CREATE2 opcode to deploy a new Adapter contract.
         // This will revert if a FAdapter with the provided target has already
         // been deployed, as the salt would be the same and we can't deploy with it twice.
-        if (adapterType == 0) {
-            adapter = address(
-                new ERC4626Adapter{ salt: _target.fillLast12Bytes() }(
-                    divider,
-                    _target,
-                    factoryParams.ifee,
-                    adapterParams
-                )
-            );
-        } else if (adapterType == 1) {
-            adapter = address(
-                new ERC4626CropsAdapter{ salt: _target.fillLast12Bytes() }(
-                    divider,
-                    _target,
-                    factoryParams.ifee,
-                    adapterParams,
-                    rewardTokens
-                )
-            );
-        }
+        adapter = address(
+            new ERC4626Adapter{ salt: _target.fillLast12Bytes() }(divider, _target, factoryParams.ifee, adapterParams)
+        );
     }
 
     /// @notice (Un)support target
@@ -87,22 +64,6 @@ contract ERC4626Factory is BaseFactory, Trust {
         for (uint256 i = 0; i < _targets.length; i++) {
             supportedTargets[_targets[i]] = supported;
             emit TargetSupported(_targets[i], supported);
-        }
-    }
-
-    /// @notice Update reward tokens for given adapter
-    /// @param _adapter adapter to set reward tokens for
-    /// @param _rewardTokens array of rewards tokens addresses
-    function setRewardTokens(address _adapter, address[] memory _rewardTokens) public requiresTrust {
-        ERC4626CropsAdapter(_adapter).setRewardTokens(_rewardTokens);
-    }
-
-    /// @notice Update reward tokens for given adapters
-    /// @param _rewardTokens array of rewards tokens addresses
-    /// @param _adapters array of adapters to update the rewards tokens on
-    function setRewardTokens(address[] memory _adapters, address[] memory _rewardTokens) public requiresTrust {
-        for (uint256 i = 0; i < _adapters.length; i++) {
-            ERC4626CropsAdapter(_adapters[i]).setRewardTokens(_rewardTokens);
         }
     }
 
