@@ -20,9 +20,7 @@ contract ERC4626CropsFactory is CropsFactory {
 
     /// @notice Deploys an ERC4626Adapter contract
     /// @param _target The target address
-    /// @param data ABI encoded data. Arguments:
-    /// (1) Adapter type (0 for non-Crop and 1 for Crops adapters)
-    /// (2) Reward tokens address array (if adapter is non-Crop, it expects an empty array)
+    /// @param data ABI encoded data
     function deployAdapter(address _target, bytes memory data) external override returns (address adapter) {
         address[] memory rewardTokens = abi.decode(data, (address[]));
 
