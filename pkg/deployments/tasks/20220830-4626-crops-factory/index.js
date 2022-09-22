@@ -20,7 +20,7 @@ const { verifyOnEtherscan, generateStakeTokens } = require("../../hardhat.utils"
 
 task(
   "20220830-4626-crops-factory",
-  "Deploys 4626 Factory and adds it to the Periphery. Also fixes bug in Chainlink Oracle.",
+  "Deploys 4626 Factory. Also fixes bug in Chainlink Oracle.",
 ).setAction(async (_, { ethers }) => {
   const { deploy } = deployments;
   const { deployer } = await getNamedAccounts();
@@ -34,6 +34,8 @@ task(
     periphery: peripheryAddress,
     oracle: masterOracleAddress,
     erc4626Factory: erc4626FactoryAddress,
+    restrictedAdmin,
+    rewardsRecipient,
     factories,
     maxSecondsBeforePriceIsStale,
   } = data[chainId] || data[CHAINS.MAINNET];
@@ -94,7 +96,7 @@ task(
     const factoryParams = [masterOracleAddress, stake, stakeSize, minm, maxm, ifee, mode, tilt, guard];
     const { address: factoryAddress, abi } = await deploy(factoryContractName, {
       from: deployer,
-      args: [divider.address, factoryParams],
+      args: [divider.address, restrictedAdmin, rewardsRecipient, factoryParams],
       log: true,
     });
     const factoryContract = new ethers.Contract(factoryAddress, abi, deployerSigner);
