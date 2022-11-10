@@ -27,7 +27,7 @@ contract ERC4626Factory is BaseFactory {
     /// @notice Deploys an ERC4626Adapter contract
     /// @param _target The target address
     /// @param data ABI encoded reward tokens address array
-    function deployAdapter(address _target, bytes memory data) external override returns (address adapter) {
+    function deployAdapter(address _target, bytes memory data) external virtual override returns (address adapter) {
         /// Sanity checks
         if (Divider(divider).periphery() != msg.sender) revert Errors.OnlyPeriphery();
         if (!Divider(divider).permissionless() && !supportedTargets[_target]) revert Errors.TargetNotSupported();
