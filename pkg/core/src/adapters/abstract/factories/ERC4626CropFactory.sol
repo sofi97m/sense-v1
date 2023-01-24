@@ -27,7 +27,7 @@ contract ERC4626CropFactory is CropFactory {
     /// @notice Deploys an ERC4626Adapter contract
     /// @param _target The target address
     /// @param data ABI encoded data
-    function deployAdapter(address _target, bytes memory data) external override returns (address adapter) {
+    function deployAdapter(address _target, bytes memory data) external virtual override returns (address adapter) {
         address reward = abi.decode(data, (address));
 
         /// Sanity checks
